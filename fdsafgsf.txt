@@ -1,0 +1,70 @@
+Перевод вещественных чисел (с плавающей точкой) в системах счисления 2, 8 и 16 удобен тем, что
+каждая цифра восьмеричной или шестнадцатеричной системы соответствует ровно 3 или 4 битам соответственно — как в целой части, так и в дробной.
+Главное правило: в дробной части недостающие нули для дополнения триад/тетрад добавляются справа.
+Вот обновленные методы, работающие со строками типа 101.11:
+1. BinToHex (и BinToOct)
+Принцип один: разделяем по точке, целую часть дополняем нулями слева, дробную — справа.
+cpp
+
+void Converters::BinToHex(std::string num) {
+    size_t dotPos = num.find('.');
+    std::string intPart = (dotPos == std::string::npos) ? num : num.substr(0, dotPos);
+    std::string fracPart = (dotPos == std::string::npos) ? "" : num.substr(dotPos + 1);
+
+    // Дополняем целую часть слева
+    while (intPart.length() % 4 != 0) intPart = "0" + intPart;
+    // Дополняем дробную часть справа
+    while (fracPart.length() % 4 != 0) fracPart += "0";
+
+    auto convert = [](std::string chunk) {
+        char hexDigits[] = "0123456789ABCDEF";
+        std::string res = "";
+        for (int i = 0; i < chunk.length(); i += 4) {
+            int val = (chunk[i]-'0')*8 + (chunk[i+1]-'0')*4 + (chunk[i+2]-'0')*2 + (chunk[i+3]-'0');
+            res += hexDigits[val];
+        }
+        return res;
+    };
+
+    std::string result = convert(intPart);
+    if (!fracPart.empty()) result += "." + convert(fracPart);
+
+    std::cout << "Result (Hex): " << result << "\n";
+}
+
+Используйте код с осторожностью.
+(Для BinToOct просто замените везде 4 на 3 и коэффициент 8 на 0).
+2. HexToBin (и OctToBin)
+Здесь всё еще проще: каждая цифра просто заменяется на готовый блок из 4 (или 3) бит. Точка остается на месте.
+cpp
+
+void Converters::HexToBin(std::string num) {
+    std::string result = "";
+    for (char c : num) {
+        if (c == '.' || c == ',') {
+            result += ".";
+            continue;
+        }
+        
+        int val;
+        if (c >= '0' && c <= '9') val = c - '0';
+        else if (c >= 'A' && c <= 'F') val = c - 'A' + 10;
+        else if (c >= 'a' && c <= 'f') val = c - 'a' + 10;
+        else continue;
+
+        // Добавляем ровно 4 бита для каждой Hex цифры
+        for (int i = 3; i >= 0; i--) {
+            result += std::to_string((val >> i) & 1);
+        }
+    }
+    std::cout << "Result (Bin): " << result << "\n";
+}
+
+Используйте код с осторожностью.
+Что важно помнить:
+
+    Целая часть: 11 в Hex — это 0001 0001 в Bin.
+    Дробная часть: 0.1 в Hex — это 0.0001 в Bin.
+    Точка: Мы просто игнорируем её при конвертации символов и вставляем в итоговую строку на то же место.
+
+Нужно ли добавить удаление лишних нулей в конце дробной части (например, чтобы вместо 1.1000 выводило 1.1)?
